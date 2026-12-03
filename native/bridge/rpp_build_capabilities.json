@@ -1,0 +1,58 @@
+{
+  "triangular_symbol_available": true,
+  "header_sha256": {
+    "/opt/rocm-7.2.0/include/rpp/rpp.h": "be3aa93ee3a1958767d50e88a2fb5a39e2a6155deda2649099d5e74bd6ff7c29",
+    "/opt/rocm-7.2.0/include/rpp/rpp_audio_augmentations_support.h": "29ca95ce0332877260ef5f0422f279d659ceecf625cd6933bf07b0ada8796b84",
+    "/opt/rocm-7.2.0/include/rpp/rpp_backend.h": "23a436d1f6ce7c9aba7f279fd1f73dcaf130be3edd832c59ec701a8a94be9964",
+    "/opt/rocm-7.2.0/include/rpp/rpp_legacy_support.h": "534f079196c40b3ae333ffe673bb1e6d19eb1cd0c17350ce0383653eb6259789",
+    "/opt/rocm-7.2.0/include/rpp/rpp_version.h": "1e7c2136094fb3495e311894006cdbf1d939647b2dbe7b028050cf86c139f2c7",
+    "/opt/rocm-7.2.0/include/rpp/rppdefs.h": "1fdde444de990153f72f68d3fee3ae09b4e7763c77244935a0cd847022bcc3eb",
+    "/opt/rocm-7.2.0/include/rpp/rppi.h": "6aa4ce32dca6e1593482264b4798e9e9e4ef0d77f6315a6e3c3a192e22ea0ff2",
+    "/opt/rocm-7.2.0/include/rpp/rppi_advanced_augmentations.h": "3eca5b07263fb1a728e2766e04a41237270a7bc9c09b43f19c514f7992de1dcd",
+    "/opt/rocm-7.2.0/include/rpp/rppi_arithmetic_operations.h": "62079f0c64b410d55fe7444ac4bb0b9a6f65f9cb6393212065ea4f4333aff2e9",
+    "/opt/rocm-7.2.0/include/rpp/rppi_color_model_conversions.h": "946790bb97a976e601feefac3767ae30f3ce9ca6b35ef251ca95825ba3f82c3d",
+    "/opt/rocm-7.2.0/include/rpp/rppi_computer_vision.h": "f3a1c21683798646ef59b4650b8a55e228e2d048d3ac6de79f80dd6edcc93dd6",
+    "/opt/rocm-7.2.0/include/rpp/rppi_filter_operations.h": "20e520895e13d62f770e33f6d93e20fe51885b1341c7a1dc8e79c6802983e4fc",
+    "/opt/rocm-7.2.0/include/rpp/rppi_fused_functions.h": "ba4cae784c48fa841248c60a6650c5a09c30b56e9fb82d1c92a54c0b858452f3",
+    "/opt/rocm-7.2.0/include/rpp/rppi_geometry_transforms.h": "1c5524e5e26fa20a970147f7551834ba6331705f3f04c3176a90fc52dec0b6d8",
+    "/opt/rocm-7.2.0/include/rpp/rppi_image_augmentations.h": "ad07b3c633b448e0bbeb17a79cad8e21d69331e1f183a3000fb865bb3eaed036",
+    "/opt/rocm-7.2.0/include/rpp/rppi_legacy_augmentations.h": "902a6bde5924e6fadead164a0f7af8ca73bb94e6608cdca43f05d6d7b1cdefd9",
+    "/opt/rocm-7.2.0/include/rpp/rppi_logical_operations.h": "0cfb81d8ccfc5ce374dfd41ca5278a1422362e5165d9c44c6ba92225b66d3232",
+    "/opt/rocm-7.2.0/include/rpp/rppi_morphological_transforms.h": "d9de882fbdba673bb2e1cb3c37f60a68363d2d6765fefef5df7e00e02c206e39",
+    "/opt/rocm-7.2.0/include/rpp/rppi_statistical_operations.h": "022a94e0ac1aa9ed6d96a0e30f2c0f155157226a25c0a37a7e8cfeab3be036ad",
+    "/opt/rocm-7.2.0/include/rpp/rppt.h": "3c9be9c024a635d9da76aa7a00ae91d6ca9d10a0533abe3b8f5f1064f5eb5e8e",
+    "/opt/rocm-7.2.0/include/rpp/rppt_tensor_arithmetic_operations.h": "a4847842cb489bbec16bcb37b662759c717c4d9acf9d7104a43ac9d00312e3d6",
+    "/opt/rocm-7.2.0/include/rpp/rppt_tensor_audio_augmentations.h": "8a57340de833c4e4edfe03bd9051b4a526cf5394f379b10f943b1930df55d7d6",
+    "/opt/rocm-7.2.0/include/rpp/rppt_tensor_bitwise_operations.h": "1e08e9762e74d4c6a1160502289bec6930067aabb88e06b1aae257be44a07eb3",
+    "/opt/rocm-7.2.0/include/rpp/rppt_tensor_color_augmentations.h": "222eaec901928a3289aa39abaf45e1fb7ee26a0a0e92bc778de3acc25c1de004",
+    "/opt/rocm-7.2.0/include/rpp/rppt_tensor_data_exchange_operations.h": "87cb09c0c30713e0c62d91f598af4addf3c0db3d35c9dc161dd9bca1b1e30fe3",
+    "/opt/rocm-7.2.0/include/rpp/rppt_tensor_effects_augmentations.h": "a844adb89c8c5f180182dcaff80f208f9f465b35a5c0748fcab0f952231618df",
+    "/opt/rocm-7.2.0/include/rpp/rppt_tensor_filter_augmentations.h": "9ca49053b18b4b948d65a7b8d485294a065354c4e86f042013ecac6571d2185c",
+    "/opt/rocm-7.2.0/include/rpp/rppt_tensor_geometric_augmentations.h": "ebe7cb6a3b331afa654b50c59bd357b4ac6b9147197205a6a190fb03b089f507",
+    "/opt/rocm-7.2.0/include/rpp/rppt_tensor_morphological_operations.h": "5552bcb612e5f59f909e4baa272673e2503b29b765c237a7c54229e0da38ab03",
+    "/opt/rocm-7.2.0/include/rpp/rppt_tensor_statistical_operations.h": "9a89af2ba0033d232b700e3321ced95f7753c645a794182dd748dc3cc942270c"
+  },
+  "source_sha256": "a9a2cdd48ac781bc96a5ac98a78a51ba88b97d5d6ca37d4f95082f1afb9c7f3a",
+  "library_sha256": "c7e634ad07c45a4956ece8ce52a634e9f70dec1f7a9acab1bd3947657fa14e06",
+  "filter_policy": "TRIANGULAR if accepted for U8 NHWC; otherwise BILINEAR",
+  "original_library_sha256": "b6ba73ec16d56a0dd9c1f84578a2ad5983e7b714232ce5d65bf3508d4f00c20e",
+  "rocdecode_sha256": "dee978d9d25d230501c3b39022a7a91cc9f358a6923b308f4817a8d1c5efa59c",
+  "source_path": "native/bridge/source/rocdecode_rpp.cpp",
+  "rpath_patch": {
+    "from": "/path/to/your/le-vjepa-scaling/native/rocdecode/lib:/opt/rocm-7.2.0/lib:/opt/rocm-7.2.0/lib",
+    "to": "$ORIGIN/../rocdecode/lib:/opt/rocm-7.2.0/lib",
+    "method": "in-place DT_RPATH string rewrite inside .dynstr (shorter string, NUL padded); code bytes unchanged",
+    "date": "2026-10-01"
+  },
+  "publication_path_sanitization": {
+    "replacement_root": "/path/to/your/le-vjepa-scaling",
+    "method": "in-place __FILE__ string rewrite (shorter strings, NUL padded); code bytes unchanged"
+  },
+  "built_from": {
+    "repository": "le-vjepa-scaling",
+    "bridge_sha256_at_build": "b6ba73ec16d56a0dd9c1f84578a2ad5983e7b714232ce5d65bf3508d4f00c20e",
+    "rocdecode_link_target_at_build": "/path/to/your/le-vjepa-scaling/native/rocdecode/lib/librocdecode.so.1.5.0",
+    "hipcc": "/opt/rocm-7.2.0/bin/hipcc",
+    "node": "node_name"
+  }
+}

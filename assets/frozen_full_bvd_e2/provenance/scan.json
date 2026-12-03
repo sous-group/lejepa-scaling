@@ -1,0 +1,13 @@
+{
+  "catalog_sha256": "7f10866b084054f6345e24a27d170352e3a96b1a38d632f0af5deca1774a1bdc",
+  "heldout_parent_source_videos": 53652,
+  "k710_overlap_source_videos": 27342,
+  "old_training_prefix_verified": 26215683,
+  "records": 99765661,
+  "retained_tsv_sha256": "c0b349abb00b841bd6febd0394cedca84f2fb10d534791dd701bc2dce17c9ef5",
+  "shards": 7125,
+  "short_source_videos": 10094581,
+  "source_videos": 55233640,
+  "train_source_videos": 45058065,
+  "validation_windows_verified": 2048
+}

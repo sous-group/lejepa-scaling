@@ -1,0 +1,428 @@
+diff --git a/src/rocdecode/roc_decoder.cpp b/src/rocdecode/roc_decoder.cpp
+index efdc507..620ec53 100644
+--- a/src/rocdecode/roc_decoder.cpp
++++ b/src/rocdecode/roc_decoder.cpp
+@@ -87,21 +87,36 @@ rocDecStatus RocDecoder::ReconfigureDecoder(RocdecReconfigureDecoderInfo *reconf
+         return ROCDEC_INVALID_PARAMETER;
+     }
+     rocDecStatus rocdec_status;
+-    for (int pic_idx = 0; pic_idx < hip_interop_.size(); pic_idx++) {
+-        rocdec_status = FreeVideoFrame(pic_idx);
+-        if (rocdec_status != ROCDEC_SUCCESS) {
+-            ERR("Releasing the video frame for picture idx = " + TOSTR(pic_idx) + " failed during reconfiguration.");
+-            return rocdec_status;
++    const bool keep_fixed_surfaces =
++        decoder_create_info_.max_width > 0 &&
++        decoder_create_info_.max_height > 0 &&
++        reconfig_params->width <= decoder_create_info_.max_width &&
++        reconfig_params->height <= decoder_create_info_.max_height &&
++        reconfig_params->bit_depth_minus_8 == decoder_create_info_.bit_depth_minus_8 &&
++        reconfig_params->num_decode_surfaces == hip_interop_.size();
++    if (!keep_fixed_surfaces) {
++        for (int pic_idx = 0; pic_idx < hip_interop_.size(); pic_idx++) {
++            rocdec_status = FreeVideoFrame(pic_idx);
++            if (rocdec_status != ROCDEC_SUCCESS) {
++                ERR("Releasing the video frame for picture idx = " + TOSTR(pic_idx) + " failed during reconfiguration.");
++                return rocdec_status;
++            }
++        }
++        if (hip_interop_.size() != reconfig_params->num_decode_surfaces) {
++            hip_interop_.resize(reconfig_params->num_decode_surfaces);
+         }
+-    }
+-    if (hip_interop_.size() != reconfig_params->num_decode_surfaces) {
+-        hip_interop_.resize(reconfig_params->num_decode_surfaces);
+     }
+     rocdec_status = va_video_decoder_.ReconfigureDecoder(reconfig_params);
+     if (rocdec_status != ROCDEC_SUCCESS) {
+         ERR("Reconfiguration of the decoder failed.");
+         return rocdec_status;
+     }
++    decoder_create_info_.width = reconfig_params->width;
++    decoder_create_info_.height = reconfig_params->height;
++    decoder_create_info_.target_width = reconfig_params->target_width;
++    decoder_create_info_.target_height = reconfig_params->target_height;
++    decoder_create_info_.bit_depth_minus_8 = reconfig_params->bit_depth_minus_8;
++    decoder_create_info_.num_decode_surfaces = reconfig_params->num_decode_surfaces;
+     return rocdec_status;
+ }
+ 
+diff --git a/src/rocdecode/vaapi/vaapi_videodecoder.cpp b/src/rocdecode/vaapi/vaapi_videodecoder.cpp
+index 3cc1584..7cdf447 100644
+--- a/src/rocdecode/vaapi/vaapi_videodecoder.cpp
++++ b/src/rocdecode/vaapi/vaapi_videodecoder.cpp
+@@ -22,6 +22,8 @@ THE SOFTWARE.
+ 
+ #include "vaapi_videodecoder.h"
+ 
++#include <cstdio>
++
+ VaapiVideoDecoder::VaapiVideoDecoder(RocDecoderCreateInfo &decoder_create_info) : decoder_create_info_{decoder_create_info},
+     va_display_{0}, va_config_attrib_{{}}, va_config_id_{0}, va_profile_ {VAProfileNone}, va_context_id_{0}, va_surface_ids_{{}},
+     supports_modifiers_{false}, pic_params_buf_id_{0}, iq_matrix_buf_id_{0}, num_slices_{0}, slice_data_buf_id_{0} {
+@@ -29,22 +31,35 @@ VaapiVideoDecoder::VaapiVideoDecoder(RocDecoderCreateInfo &decoder_create_info)
+ 
+ VaapiVideoDecoder::~VaapiVideoDecoder() {
+     if (va_display_) {
++        // Independent MP4 clips force frequent decoder-session turnover.  The
++        // Mesa VCN backend may still own references to decode buffers when a
++        // session is torn down, even after the application consumed its last
++        // display frame.  Drain every surface before releasing the buffers and
++        // destroy the context before the surfaces registered with that context.
++        for (VASurfaceID surface_id : va_surface_ids_) {
++            if (surface_id != VA_INVALID_ID) {
++                VAStatus sync_status = vaSyncSurface(va_display_, surface_id);
++                if (sync_status != VA_STATUS_SUCCESS) {
++                    ERR("vaSyncSurface failed during decoder destruction");
++                }
++            }
++        }
+         rocDecStatus rocdec_status = ROCDEC_SUCCESS;
+         rocdec_status = DestroyDataBuffers();
+         if (rocdec_status != ROCDEC_SUCCESS) {
+             ERR("DestroyDataBuffers failed");
+         }
+         VAStatus va_status = VA_STATUS_SUCCESS;
+-        va_status = vaDestroySurfaces(va_display_, va_surface_ids_.data(), va_surface_ids_.size());
+-        if (va_status != VA_STATUS_SUCCESS) {
+-            ERR("vaDestroySurfaces failed");
+-        }
+         if (va_context_id_) {
+             va_status = vaDestroyContext(va_display_, va_context_id_);
+             if (va_status != VA_STATUS_SUCCESS) {
+                 ERR("vaDestroyContext failed");
+             }
+         }
++        va_status = vaDestroySurfaces(va_display_, va_surface_ids_.data(), va_surface_ids_.size());
++        if (va_status != VA_STATUS_SUCCESS) {
++            ERR("vaDestroySurfaces failed");
++        }
+         if (va_config_id_) {
+             va_status = vaDestroyConfig(va_display_, va_config_id_);
+             if (va_status != VA_STATUS_SUCCESS) {
+@@ -321,11 +336,25 @@ rocDecStatus VaapiVideoDecoder::ReconfigureDecoder(RocdecReconfigureDecoderInfo
+         ERR("VAAPI decoder has not been initialized but reconfiguration of the decoder has been requested.");
+         return ROCDEC_NOT_SUPPORTED;
+     }
+-    CHECK_VAAPI(vaDestroySurfaces(va_display_, va_surface_ids_.data(), va_surface_ids_.size()));
++    const bool keep_fixed_surfaces =
++        decoder_create_info_.max_width > 0 &&
++        decoder_create_info_.max_height > 0 &&
++        reconfig_params->width <= decoder_create_info_.max_width &&
++        reconfig_params->height <= decoder_create_info_.max_height &&
++        reconfig_params->bit_depth_minus_8 == decoder_create_info_.bit_depth_minus_8 &&
++        reconfig_params->num_decode_surfaces == va_surface_ids_.size();
++
++    // A VA context's dimensions must match the coded stream, but its render
++    // targets may be larger.  Rebind the same fixed surfaces to a new context
++    // and preserve their HIP imports across independent clip geometries.
+     if (va_context_id_) {
+         CHECK_VAAPI(vaDestroyContext(va_display_, va_context_id_));
+         va_context_id_ = 0;
+     }
++    if (!keep_fixed_surfaces) {
++        CHECK_VAAPI(vaDestroySurfaces(
++            va_display_, va_surface_ids_.data(), va_surface_ids_.size()));
++    }
+     // Need to re-create VA config if bit deepth changes
+     bool create_va_config = decoder_create_info_.bit_depth_minus_8 != reconfig_params->bit_depth_minus_8 ? true : false;
+     if (create_va_config) {
+@@ -333,7 +362,9 @@ rocDecStatus VaapiVideoDecoder::ReconfigureDecoder(RocdecReconfigureDecoderInfo
+         va_config_id_ = 0;
+     }
+ 
+-    va_surface_ids_.clear();
++    if (!keep_fixed_surfaces) {
++        va_surface_ids_.clear();
++    }
+     decoder_create_info_.width = reconfig_params->width;
+     decoder_create_info_.height = reconfig_params->height;
+     decoder_create_info_.num_decode_surfaces = reconfig_params->num_decode_surfaces;
+@@ -349,10 +380,12 @@ rocDecStatus VaapiVideoDecoder::ReconfigureDecoder(RocdecReconfigureDecoderInfo
+             return rocdec_status;
+         }
+     }
+-    rocdec_status = CreateSurfaces();
+-    if (rocdec_status != ROCDEC_SUCCESS) {
+-        ERR("Failed to create VAAPI surfaces during the decoder reconfiguration.");
+-        return rocdec_status;
++    if (!keep_fixed_surfaces) {
++        rocdec_status = CreateSurfaces();
++        if (rocdec_status != ROCDEC_SUCCESS) {
++            ERR("Failed to create VAAPI surfaces during the decoder reconfiguration.");
++            return rocdec_status;
++        }
+     }
+     rocdec_status = CreateContext();
+     if (rocdec_status != ROCDEC_SUCCESS) {
+@@ -475,8 +508,14 @@ rocDecStatus VaapiVideoDecoder::CreateSurfaces() {
+         surf_attrib.value.value.p = &modifier_list;
+         surf_attribs.push_back(surf_attrib);
+     }
+-    CHECK_VAAPI(vaCreateSurfaces(va_display_, surface_format, decoder_create_info_.width,
+-        decoder_create_info_.height, va_surface_ids_.data(), va_surface_ids_.size(), surf_attribs.data(), surf_attribs.size()));
++    const uint32_t surface_width = decoder_create_info_.max_width > 0
++        ? decoder_create_info_.max_width
++        : decoder_create_info_.width;
++    const uint32_t surface_height = decoder_create_info_.max_height > 0
++        ? decoder_create_info_.max_height
++        : decoder_create_info_.height;
++    CHECK_VAAPI(vaCreateSurfaces(va_display_, surface_format, surface_width,
++        surface_height, va_surface_ids_.data(), va_surface_ids_.size(), surf_attribs.data(), surf_attribs.size()));
+     return ROCDEC_SUCCESS;
+ }
+ 
+@@ -570,7 +609,41 @@ rocDecStatus VaContext::GetVaContext(int device_id, uint32_t *va_ctx_id) {
+         GetDrmNodeOffset(va_contexts_[va_ctx_idx].hip_dev_prop.name, va_contexts_[va_ctx_idx].device_id, visible_devices, current_compute_partition, offset);
+ 
+         std::string drm_node = "/dev/dri/renderD";
+-        int render_node_id = (gpu_uuids_to_render_nodes_map_.find(gpu_uuid) != gpu_uuids_to_render_nodes_map_.end()) ? gpu_uuids_to_render_nodes_map_[gpu_uuid] : 128;
++        auto render_node = gpu_uuids_to_render_nodes_map_.find(gpu_uuid);
++        int render_node_id = render_node != gpu_uuids_to_render_nodes_map_.end()
++            ? render_node->second
++            : -1;
++
++        // gfx950 HIP UUIDs on MI355X do not currently match the values in
++        // /sys/class/drm/renderD*/device/unique_id.  The UUID lookup therefore
++        // falls back to renderD128 for every device.  Resolve the physical DRM
++        // render node through the HIP device's PCI BDF when that happens.
++        if (render_node_id < 0) {
++            char pci_drm_path[160];
++            std::snprintf(
++                pci_drm_path,
++                sizeof(pci_drm_path),
++                "/sys/bus/pci/devices/%04x:%02x:%02x.0/drm",
++                va_contexts_[va_ctx_idx].hip_dev_prop.pciDomainID,
++                va_contexts_[va_ctx_idx].hip_dev_prop.pciBusID,
++                va_contexts_[va_ctx_idx].hip_dev_prop.pciDeviceID
++            );
++            DIR* pci_drm_dir = opendir(pci_drm_path);
++            if (pci_drm_dir != nullptr) {
++                struct dirent* entry;
++                while ((entry = readdir(pci_drm_dir)) != nullptr) {
++                    std::string filename = entry->d_name;
++                    if (filename.find("renderD") == 0) {
++                        render_node_id = std::stoi(filename.substr(7));
++                        break;
++                    }
++                }
++                closedir(pci_drm_dir);
++            }
++        }
++        if (render_node_id < 0) {
++            render_node_id = 128;
++        }
+         drm_node += std::to_string(render_node_id + offset);
+         rocdec_status = InitVAAPI(va_ctx_idx, drm_node);
+         if (rocdec_status != ROCDEC_SUCCESS) {
+@@ -969,4 +1042,4 @@ void VaContext::GetGpuUuids() {
+         }
+         closedir(dir);
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/utils/rocvideodecode/roc_video_dec.cpp b/utils/rocvideodecode/roc_video_dec.cpp
+index 0c4ffc3..b75f12a 100644
+--- a/utils/rocvideodecode/roc_video_dec.cpp
++++ b/utils/rocvideodecode/roc_video_dec.cpp
+@@ -22,6 +22,15 @@ THE SOFTWARE.
+ 
+ #include "roc_video_dec.h"
+ 
++namespace {
++
++// A fixed parser/decoder pool prevents mixed-resolution short clips from
++// repeatedly importing new VA surfaces into HIP.  Twenty surfaces cover the
++// H.264 DPB plus rocDecode's display-pool extension.
++constexpr uint32_t kPersistentDecodeSurfaces = 20;
++
++}  // namespace
++
+ RocVideoDecoder::RocVideoDecoder(int device_id, OutputSurfaceMemoryType out_mem_type, rocDecVideoCodec codec, bool force_zero_latency,
+               const Rect *p_crop_rect, bool extract_user_sei_Message, uint32_t disp_delay, int max_width, int max_height, uint32_t clk_rate, bool skip_init) :
+               device_id_{device_id}, out_mem_type_(out_mem_type), codec_id_(codec), b_force_zero_latency_(force_zero_latency), 
+@@ -41,7 +50,8 @@ RocVideoDecoder::RocVideoDecoder(int device_id, OutputSurfaceMemoryType out_mem_
+         // create rocdec videoparser
+         RocdecParserParams parser_params = {};
+         parser_params.codec_type = codec_id_;
+-        parser_params.max_num_decode_surfaces = 1; // let the parser to determine the decode buffer pool size
++        parser_params.max_num_decode_surfaces =
++            (max_width_ > 0 && max_height_ > 0) ? kPersistentDecodeSurfaces : 1;
+         parser_params.clock_rate = clk_rate;
+         parser_params.max_display_delay = disp_delay_;
+         parser_params.user_data = this;
+@@ -329,7 +339,11 @@ int RocVideoDecoder::HandleVideoSequence(RocdecVideoFormat *p_video_format) {
+     disp_rect_.right = p_video_format->display_area.right;
+     disp_width_ = p_video_format->display_area.right - p_video_format->display_area.left;
+     disp_height_ = p_video_format->display_area.bottom - p_video_format->display_area.top;
+-    num_decode_surfaces_ = p_video_format->min_num_decode_surfaces;
++    num_decode_surfaces_ =
++        (max_width_ > 0 && max_height_ > 0)
++            ? std::max(static_cast<uint32_t>(p_video_format->min_num_decode_surfaces),
++                       kPersistentDecodeSurfaces)
++            : p_video_format->min_num_decode_surfaces;
+ 
+     // AV1 has max width/height of sequence in sequence header
+     if (codec_id_ == rocDecVideoCodec_AV1 && p_video_format->seqhdr_data_length > 0) {
+@@ -352,6 +366,8 @@ int RocVideoDecoder::HandleVideoSequence(RocdecVideoFormat *p_video_format) {
+     videoDecodeCreateInfo.output_format = video_surface_format_;
+     videoDecodeCreateInfo.bit_depth_minus_8 = bitdepth_minus_8_;
+     videoDecodeCreateInfo.num_decode_surfaces = num_decode_surfaces_;
++    // The VA backend uses max_width/max_height only for its persistent surface
++    // allocation.  The context itself must retain the stream's coded extent.
+     videoDecodeCreateInfo.width = coded_width_;
+     videoDecodeCreateInfo.height = coded_height_;
+     videoDecodeCreateInfo.max_width = max_width_;
+@@ -378,7 +394,15 @@ int RocVideoDecoder::HandleVideoSequence(RocdecVideoFormat *p_video_format) {
+     num_chroma_planes_ = GetChromaPlaneCount(video_surface_format_);
+     if (video_chroma_format_ == rocDecVideoChromaFormat_Monochrome) num_chroma_planes_ = 0;
+     if (out_mem_type_ == OUT_SURFACE_MEM_DEV_INTERNAL || out_mem_type_ == OUT_SURFACE_MEM_NOT_MAPPED)
+-        GetSurfaceStrideInternal(video_surface_format_, p_video_format->coded_width, p_video_format->coded_height, &surface_stride_, &surface_vstride_);
++        GetSurfaceStrideInternal(
++            video_surface_format_,
++            (max_width_ > 0 && max_height_ > 0)
++                ? static_cast<uint32_t>(max_width_)
++                : videoDecodeCreateInfo.width,
++            (max_width_ > 0 && max_height_ > 0)
++                ? static_cast<uint32_t>(max_height_)
++                : videoDecodeCreateInfo.height,
++            &surface_stride_, &surface_vstride_);
+     else {
+         surface_stride_ = videoDecodeCreateInfo.target_width * byte_per_pixel_;    // todo:: check if we need pitched memory for faster copy
+     }
+@@ -484,7 +508,16 @@ int RocVideoDecoder::ReconfigureDecoder(RocdecVideoFormat *p_video_format) {
+                                      p_video_format->display_area.left == disp_rect_.left &&
+                                      p_video_format->display_area.right == disp_rect_.right);
+     bool is_bit_depth_changed = p_video_format->bit_depth_luma_minus8 != bitdepth_minus_8_;
+-    bool is_dec_surface_num_changed = p_video_format->min_num_decode_surfaces != num_decode_surfaces_;
++    const bool fixed_surface_pool =
++        max_width_ > 0 && max_height_ > 0 &&
++        p_video_format->coded_width <= static_cast<uint32_t>(max_width_) &&
++        p_video_format->coded_height <= static_cast<uint32_t>(max_height_) &&
++        p_video_format->bit_depth_luma_minus8 == bitdepth_minus_8_;
++    const uint32_t requested_decode_surfaces = fixed_surface_pool
++        ? std::max(static_cast<uint32_t>(p_video_format->min_num_decode_surfaces),
++                   kPersistentDecodeSurfaces)
++        : p_video_format->min_num_decode_surfaces;
++    bool is_dec_surface_num_changed = requested_decode_surfaces != num_decode_surfaces_;
+ 
+     // Flush and clear internal frame store to reconfigure when either coded size or display size has changed.
+     if (p_reconfig_params_ && p_reconfig_params_->p_fn_reconfigure_flush)
+@@ -547,11 +580,15 @@ int RocVideoDecoder::ReconfigureDecoder(RocdecVideoFormat *p_video_format) {
+         else if (video_chroma_format_ == rocDecVideoChromaFormat_422)
+             video_surface_format_ = bitdepth_minus_8_ ? rocDecVideoSurfaceFormat_YUV422_16Bit : rocDecVideoSurfaceFormat_YUV422;
+     }
+-    num_decode_surfaces_ = p_video_format->min_num_decode_surfaces;
++    num_decode_surfaces_ = requested_decode_surfaces;
+ 
+     if (p_video_format->reconfig_options == ROCDEC_RECONFIG_NEW_SURFACES) {
+         if (out_mem_type_ == OUT_SURFACE_MEM_DEV_INTERNAL || out_mem_type_ == OUT_SURFACE_MEM_NOT_MAPPED) {
+-            GetSurfaceStrideInternal(video_surface_format_, coded_width_, coded_height_, &surface_stride_, &surface_vstride_);
++            GetSurfaceStrideInternal(
++                video_surface_format_,
++                fixed_surface_pool ? static_cast<uint32_t>(max_width_) : coded_width_,
++                fixed_surface_pool ? static_cast<uint32_t>(max_height_) : coded_height_,
++                &surface_stride_, &surface_vstride_);
+         } else {
+             surface_stride_ = target_width_ * byte_per_pixel_;
+         }
+@@ -600,7 +637,7 @@ int RocVideoDecoder::ReconfigureDecoder(RocdecVideoFormat *p_video_format) {
+     reconfig_params.target_width = target_width_;
+     reconfig_params.target_height = target_height_;
+     reconfig_params.bit_depth_minus_8 = bitdepth_minus_8_;
+-    reconfig_params.num_decode_surfaces = p_video_format->min_num_decode_surfaces;
++    reconfig_params.num_decode_surfaces = requested_decode_surfaces;
+     if (!(crop_rect_.right && crop_rect_.bottom)) {
+         reconfig_params.display_rect.top = disp_rect_.top;
+         reconfig_params.display_rect.bottom = disp_rect_.bottom;
+@@ -725,6 +762,24 @@ int RocVideoDecoder::HandlePictureDisplay(RocdecParserDispInfo *pDispInfo) {
+         uint32_t src_pitch[3] = { 0 };
+         ROCDEC_API_CALL(rocDecGetVideoFrame(roc_decoder_, pDispInfo->picture_index, src_dev_ptr, src_pitch, &video_proc_params));
+         if (out_mem_type_ == OUT_SURFACE_MEM_DEV_INTERNAL) {
++            // The fixed VA allocation can be larger than the current coded
++            // frame.  Publish the exported surface's real pitch and UV-plane
++            // offset while retaining the clip's actual output width/height.
++            surface_stride_ = src_pitch[0];
++            if (src_dev_ptr[0] != nullptr && src_dev_ptr[1] != nullptr &&
++                src_pitch[0] != 0) {
++                const auto luma = reinterpret_cast<uintptr_t>(src_dev_ptr[0]);
++                const auto chroma = reinterpret_cast<uintptr_t>(src_dev_ptr[1]);
++                surface_vstride_ = static_cast<uint32_t>(
++                    (chroma - luma) / src_pitch[0]);
++            }
++            output_surface_info_.output_pitch = surface_stride_;
++            output_surface_info_.output_vstride = surface_vstride_;
++            chroma_vstride_ = static_cast<uint32_t>(std::ceil(
++                surface_vstride_ * GetChromaHeightFactor(video_surface_format_)));
++            output_surface_info_.output_surface_size_in_bytes =
++                surface_stride_ *
++                (surface_vstride_ + chroma_vstride_ * num_chroma_planes_);
+             DecFrameBuffer dec_frame = { 0 };
+             dec_frame.frame_ptr = (uint8_t *)(src_dev_ptr[0]);
+             dec_frame.pts = pDispInfo->pts;
+@@ -863,6 +918,37 @@ int RocVideoDecoder::DecodeFrame(const uint8_t *data, size_t size, int pkt_flags
+     return output_frame_cnt_;
+ }
+ 
++void RocVideoDecoder::ResetParser() {
++    if (roc_decoder_) {
++        WaitForDecodeCompletion();
++    }
++    ReleaseInternalFrames();
++    output_frame_cnt_ = 0;
++    output_frame_cnt_ret_ = 0;
++    decoded_pic_cnt_ = 0;
++    decode_poc_ = 0;
++
++    if (rocdec_parser_) {
++        ROCDEC_API_CALL(rocDecDestroyVideoParser(rocdec_parser_));
++        rocdec_parser_ = nullptr;
++    }
++
++    RocdecParserParams parser_params = {};
++    parser_params.codec_type = codec_id_;
++    parser_params.max_num_decode_surfaces =
++        (max_width_ > 0 && max_height_ > 0) ? kPersistentDecodeSurfaces : 1;
++    parser_params.clock_rate = 1000;
++    parser_params.max_display_delay = disp_delay_;
++    parser_params.user_data = this;
++    parser_params.pfn_sequence_callback = HandleVideoSequenceProc;
++    parser_params.pfn_decode_picture = HandlePictureDecodeProc;
++    parser_params.pfn_display_picture =
++        b_force_zero_latency_ ? NULL : HandlePictureDisplayProc;
++    parser_params.pfn_get_sei_msg =
++        b_extract_sei_message_ ? HandleSEIMessagesProc : NULL;
++    ROCDEC_API_CALL(rocDecCreateVideoParser(&rocdec_parser_, &parser_params));
++}
++
+ uint8_t* RocVideoDecoder::GetFrame(int64_t *pts) {
+     if (output_frame_cnt_ > 0) {
+         std::lock_guard<std::mutex> lock(mtx_vp_frame_);
+@@ -1108,4 +1194,4 @@ void RocVideoDecoder::WaitForDecodeCompletion() {
+             return;
+         }
+     } while (dec_status.decode_status == rocDecodeStatus_InProgress);
+-}
+\ No newline at end of file
++}
+diff --git a/utils/rocvideodecode/roc_video_dec.h b/utils/rocvideodecode/roc_video_dec.h
+index 4c1b533..628e6d7 100644
+--- a/utils/rocvideodecode/roc_video_dec.h
++++ b/utils/rocvideodecode/roc_video_dec.h
+@@ -320,6 +320,15 @@ class RocVideoDecoder {
+          * @return int - num of frames to display
+          */
+         virtual int DecodeFrame(const uint8_t *data, size_t size, int pkt_flags, int64_t pts = 0, int *num_decoded_pics = nullptr);
++
++        /**
++         * @brief Reset only the elementary-stream parser while retaining the
++         *        hardware decoder and its VA/HIP interop surfaces.
++         *
++         * This is intended for independent clips which share a fixed decoder
++         * allocation.  The caller must have drained the previous clip first.
++         */
++        void ResetParser();
+         /**
+          * @brief This function returns a decoded frame and timestamp. This should be called in a loop fetching all the available frames
+          * 

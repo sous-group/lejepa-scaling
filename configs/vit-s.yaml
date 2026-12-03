@@ -1,0 +1,210 @@
+recipe: old_c1_enc_full_bvd_e2_per_rank_sigreg_ema099_dp000
+training_backend: stable_pretraining
+seed: 0
+seed_per_rank: true
+data:
+  manifest: assets/frozen_full_bvd_e2/manifest.json
+  sources:
+  - bvd
+  - pe
+  - k710
+  - ssv2
+  weights:
+  - 70
+  - 15
+  - 10
+  - 5
+  bvd_passes: 2
+  global_batch: 1024
+  batch_per_rank: 128
+  world_size: 8
+  accumulation: 1
+  frames: 16
+  frame_stride: 1
+  stored_fps: 8
+  slot_frames: 64
+  raw_data_root: /path/to/your/data
+  raw_stores:
+    bvd: /path/to/your/data/bvd-v-55m/full/video_lance_fps8_flex64max96_ptsnearest_nopad_crf23_gop8_b0_indexed_resize384
+    pe: /path/to/your/data/pe_video/indexed_h264_v6/full/video_lance_fps8_flex64max96_ptsnearest_nopad_crf23_gop8_b0_indexed_resize384
+    k710: /path/to/your/data/k710/indexed_h264/full
+    ssv2: /path/to/your/data/ssv2/indexed_h264_v6/full/video_lance_fps8_flex64max96_ptsnearest_nopad_crf23_gop8_b0_indexed_resize384
+loader:
+  decode_workers: 16
+  read_workers: 8
+  prefetch_depth: 6
+  pipeline_slots: 2
+  max_open_shards: 64
+  crop_geometry: lkuhn_squash_v1
+  request_digest_batches: 10
+augmentation:
+  global_size: 224
+  local_size: 96
+  local_crops: 6
+  local_scale:
+  - 0.02
+  - 0.4
+  global_scale:
+  - 0.8
+  - 1.0
+  aspect_ratio:
+  - 0.75
+  - 1.3333333333333333
+  hflip: true
+  color_jitter:
+  - 0.4
+  - 0.4
+  - 0.2
+  color_jitter_prob: 0.8
+  grayscale_prob: 0.2
+  mean:
+  - 0.485
+  - 0.456
+  - 0.406
+  std:
+  - 0.229
+  - 0.224
+  - 0.225
+model:
+  implementation: c1_vit_v1
+  scale: ViT-S
+  img_size: 224
+  patch_size: 16
+  num_frames: 16
+  tubelet_size: 1
+  use_rope: true
+  attn_mode: block_causal
+  token_drop_rate: 0.95
+  drop_path_rate: 0.0
+  residual_dim: 384
+  depth: 12
+  num_heads: 6
+  mlp_ratio: 4.0
+  expected_encoder_parameters: 21590016
+projector:
+  hidden_dim: 2048
+  output_dim: 256
+loss:
+  prediction_reduction: locals_only_v1
+  sigreg_weight: 0.06
+  sigreg:
+    implementation: levjepa2_per_rank_v1
+    knots: 17
+    num_proj: 1024
+    normalize_by_n: false
+  gradient_clip_norm: 1.0
+optimizer:
+  type: MuonAdamW
+  lr: 0.0004
+  weight_decay: 0.04
+  momentum: 0.95
+  nesterov: true
+  ns_steps: 5
+  adjust_lr_fn: match_rms_adamw
+  muon_rms_scale: 0.2
+  muon_eps: 1.0e-07
+  adamw_betas:
+  - 0.9
+  - 0.95
+  adamw_eps: 1.0e-08
+  adamw_fused: false
+scheduler:
+  name: LinearWarmupStableDecay
+  warmup_steps: 9330
+  start_lr: 0.0001
+  end_lr: 0.0
+  decay_type: linear
+ema:
+  decay: 0.99
+  update_every: 1
+  start_step: 0
+  dtype: float32
+precision:
+  autocast_dtype: bfloat16
+  float32_matmul_precision: high
+compilation:
+  enabled: true
+  backend: inductor
+  mode: default
+  fullgraph: false
+  dynamic: false
+  fallback_random: true
+runtime_gc:
+  enabled: true
+  warmup_steps: 50
+  interval_steps: 200
+  freeze: true
+validation:
+  every_n_updates: 5000
+  at_end: true
+  clips_per_source: 2048
+  global_batch: 1024
+  seed: 0
+  use_ema_encoder: true
+  mode: mixed_heldout_v1
+  global_batches: 40
+  direction_seed: 77777
+checkpoint:
+  every_n_updates: 5000
+  keep_rolling: 0
+  milestones: false
+  retention_policy: periodic_full_state_v1
+logging:
+  log_every_n_updates: 5
+  curves_file: curves.jsonl
+wandb:
+  enabled: false
+  project: le-vjepa-scaling
+  entity: null
+  group: output_1101
+  job_type: pretrain
+  tags:
+  - video_mix_8s
+  - full-bvd
+  - mixture-70-15-10-5
+  - bvd-two-passes
+  - local-only-prediction-loss
+  - ema-0.99-every1
+  - muon-0.2
+  - sigreg-0.06
+  - per-rank-sigreg
+  - stable-pretraining
+  - six-local-crops
+  - torch-2.14
+  - rocdecode
+  - c1-encoder
+  - ViT-S
+  - drop-path-0.00
+  - output_1101
+  - mixed-heldout-v1
+  - periodic-full-state
+slurm:
+  partition: amd-mi355x
+  nodes: 1
+  ntasks_per_node: 8
+  gpus_per_node: 8
+  cpus_per_task: 16
+  mem: 2T
+  time: 1-00:00:00
+  signal: B:TERM@600
+  nodelist: null
+  gpu_idle_guard_gib: 4
+runtime:
+  python: .venv/bin/python
+  rocm_path: /opt/rocm-7.2.0
+  lance_cpu_threads: 1
+  lance_io_threads: 1
+  tokio_worker_threads: 1
+  native_threads: 1
+  open_files: 65536
+  tmpdir: /tmp
+smoke:
+  stop_after: 66
+  signal_at: 33
+  validation_every: 33
+  log_every: 1
+  time: 01:00:00
+profile:
+  warmup: 50
+  measure: 150
+  time: 01:00:00

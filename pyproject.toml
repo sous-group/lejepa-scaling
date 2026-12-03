@@ -1,0 +1,45 @@
+[project]
+name = "le-vjepa-scaling"
+version = "0.1.0"
+description = "C1 ViT encoder with indexed-video mixed pretraining, Muon/AdamW and per-rank SIGReg"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "einops>=0.8.2",
+    "lightning==2.6.6",
+    "stable-pretraining @ git+https://github.com/galilai-group/stable-pretraining.git@3001802f6c8afcfaae99a5a3760edd952508d1e0",
+    "numpy>=2.0",
+    "pyarrow>=20.0.0",
+    "pylance>=12.0.0",
+    "pyyaml>=6.0",
+    # PyTorch uses ROCm 7.14 wheels for MI355X (gfx950). The native bridge was built separately against system ROCm 7.2.
+    "torch==2.14.0+rocm7.14",
+    "torchvision==0.29.0+rocm7.14",
+    "triton-rocm==3.8.0",
+    "rocm[libraries,device-gfx950]==7.14.1",
+    "wandb>=0.19.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[[tool.uv.index]]
+name = "pytorch-rocm714"
+url = "https://download.pytorch.org/whl/rocm7.14"
+explicit = true
+
+[[tool.uv.index]]
+name = "amd-rocm"
+url = "https://repo.amd.com/rocm/whl-multi-arch/"
+explicit = true
+
+[tool.uv]
+override-dependencies = ["rocm[libraries,device-gfx950]==7.14.1"]
+
+[tool.uv.sources]
+rocm = { index = "amd-rocm" }
+torch = { index = "pytorch-rocm714" }
+torchvision = { index = "pytorch-rocm714" }
+triton-rocm = { index = "pytorch-rocm714" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

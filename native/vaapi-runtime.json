@@ -1,0 +1,61 @@
+{
+  "format": "jepa-amdgpu-vaapi-runtime-v1",
+  "bundle": "native/vaapi-amdgpu-7.2",
+  "library_dir": "root/opt/amdgpu/lib/x86_64-linux-gnu",
+  "packages": [
+    {
+      "name": "libllvm20.1-amdgpu",
+      "version": "1:20.1.70200-2278374.22.04",
+      "filename": "libllvm20.1-amdgpu_1%3a20.1.70200-2278374.22.04_amd64.deb",
+      "url": "https://repo.radeon.com/graphics/7.2/ubuntu/pool/main/l/llvm-amdgpu/libllvm20.1-amdgpu_20.1.70200-2278374.22.04_amd64.deb",
+      "sha256": "c0ac41449b6c12f54cf2d49e9d817676bce9fcbb3365fb80374d2ec4bce14af3"
+    },
+    {
+      "name": "libva-amdgpu-drm2",
+      "version": "2.16.0.70200-2278374.22.04",
+      "filename": "libva-amdgpu-drm2_2.16.0.70200-2278374.22.04_amd64.deb",
+      "url": "https://repo.radeon.com/graphics/7.2/ubuntu/pool/main/libv/libva-amdgpu/libva-amdgpu-drm2_2.16.0.70200-2278374.22.04_amd64.deb",
+      "sha256": "b1bd5db69ba9903c5e5651c0759d19bea24fa8eef5ecd9a08d512ba3b4212ee3"
+    },
+    {
+      "name": "libva2-amdgpu",
+      "version": "2.16.0.70200-2278374.22.04",
+      "filename": "libva2-amdgpu_2.16.0.70200-2278374.22.04_amd64.deb",
+      "url": "https://repo.radeon.com/graphics/7.2/ubuntu/pool/main/libv/libva-amdgpu/libva2-amdgpu_2.16.0.70200-2278374.22.04_amd64.deb",
+      "sha256": "a1e0a1ff945c5f36acbc57639298f8e829fbcc0de7bf5c03d37d4e5688d87f36"
+    },
+    {
+      "name": "mesa-amdgpu-libgallium",
+      "version": "1:26.0.0.70200-2278374.22.04",
+      "filename": "mesa-amdgpu-libgallium_1%3a26.0.0.70200-2278374.22.04_amd64.deb",
+      "url": "https://repo.radeon.com/graphics/7.2/ubuntu/pool/main/m/mesa-amdgpu/mesa-amdgpu-libgallium_26.0.0.70200-2278374.22.04_amd64.deb",
+      "sha256": "704648ab18d59b177c0ef353c91fda7adbf8f276568aa0bd3c8e10671968ac63"
+    },
+    {
+      "name": "mesa-amdgpu-va-drivers",
+      "version": "1:26.0.0.70200-2278374.22.04",
+      "filename": "mesa-amdgpu-va-drivers_1%3a26.0.0.70200-2278374.22.04_amd64.deb",
+      "url": "https://repo.radeon.com/graphics/7.2/ubuntu/pool/main/m/mesa-amdgpu/mesa-amdgpu-va-drivers_26.0.0.70200-2278374.22.04_amd64.deb",
+      "sha256": "b64cf13bcf40bbce3c155f12308ada8bb230cfc94b146553c229fd718a688d31"
+    }
+  ],
+  "files": {
+    "root/opt/amdgpu/lib/x86_64-linux-gnu/libgallium-26.0.0-devel.so": "c133c5acf2ad7aa1ee44e49335c9c185c9e2c413e3f6dba88ad3c75a501e2a72",
+    "root/opt/amdgpu/lib/x86_64-linux-gnu/libva-drm.so.2.1600.0": "f2ff0ab1e5b465137fa66f5b37dfc7cc9f4ab9b783154827027c8ac7e999952b",
+    "root/opt/amdgpu/lib/x86_64-linux-gnu/libva.so.2.1600.0": "6a00b30811d88b5542f9d47a158fbc2ff268b77e7a788eee25b5873c1f71e0cc",
+    "root/opt/amdgpu/lib/x86_64-linux-gnu/llvm-20.1/lib/libLLVM.so.20.1amdgpu": "9c25cf7ac794926a41faa68eb0b2dc1418563e44e7209acb596893355e9e383f",
+    "root/opt/amdgpu/lib/x86_64-linux-gnu/llvm-20.1/lib/libLTO.so.20.1amdgpu": "58d84b489baeb41228816330f8c5d20148c682bc8c9ec8e15e0d57de31a52049",
+    "root/opt/amdgpu/lib/x86_64-linux-gnu/llvm-20.1/lib/libRemarks.so.20.1amdgpu": "a70c3a735513e328bb6790ab7461e8fce43cf844664ac3874c705534a1108b84"
+  },
+  "symlinks": {
+    "root/opt/amdgpu/lib/x86_64-linux-gnu/libLLVM.so.20.1amdgpu": "llvm-20.1/lib/libLLVM.so.20.1amdgpu",
+    "root/opt/amdgpu/lib/x86_64-linux-gnu/libLTO.so.20.1amdgpu": "llvm-20.1/lib/libLTO.so.20.1amdgpu",
+    "root/opt/amdgpu/lib/x86_64-linux-gnu/libRemarks.so.20.1amdgpu": "llvm-20.1/lib/libRemarks.so.20.1amdgpu",
+    "root/opt/amdgpu/lib/x86_64-linux-gnu/libva-drm.so.2": "libva-drm.so.2.1600.0",
+    "root/opt/amdgpu/lib/x86_64-linux-gnu/libva.so.2": "libva.so.2.1600.0",
+    "root/opt/amdgpu/lib/x86_64-linux-gnu/dri/r600_drv_video.so": "../libgallium-26.0.0-devel.so",
+    "root/opt/amdgpu/lib/x86_64-linux-gnu/dri/radeonsi_drv_video.so": "../libgallium-26.0.0-devel.so",
+    "root/opt/amdgpu/lib/x86_64-linux-gnu/dri/virtio_gpu_drv_video.so": "../libgallium-26.0.0-devel.so"
+  },
+  "source": "AMD signed apt repository; exact versions match working node_name"
+}

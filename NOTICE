@@ -1,0 +1,65 @@
+LeVJEPA Scaling
+================
+
+The project-owned training wrapper is distributed under the repository's MIT
+license. Third-party and adapted components retain their own terms; the
+top-level MIT license does not replace those terms.
+
+Meta V-JEPA-derived encoder (CC BY-NC 4.0)
+  The VisionTransformer and encoder helpers in model.py were adapted from
+  facebookresearch/jepa commit 51c59d518fc63c08464af6de585f78ac0c7ed4d5.
+  Copyright (c) Meta Platforms, Inc. and affiliates. The adapted portions are
+  licensed under Creative Commons Attribution-NonCommercial 4.0 International.
+  Because the portions are consolidated in model.py, treat that file as
+  CC BY-NC 4.0 unless the differently licensed portions are separated. The
+  complete license text is in LICENSES/CC-BY-NC-4.0.txt.
+
+LeVJEPA projector and SIGReg components (MIT)
+  Projector and per-rank SIGReg code was adapted from lukas-kuhn/le-vjepa-2 commit
+  02f2ed09545edd0cacba182f535dacdba9f82788, distributed under the MIT
+  license. Retain its copyright and license notice with the adapted code. The
+  current public LeVJEPA repository is maintained at MLO-lab/LeVJEPA. The MIT
+  text is in LICENSES/LeVJEPA-MIT.txt.
+
+stable-pretraining (MIT)
+  The training stack imports galilai-group/stable-pretraining commit
+  3001802f6c8afcfaae99a5a3760edd952508d1e0 as an installed dependency.
+
+PyTorch (BSD-3-Clause)
+  torch.optim.Muon and the training stack are used through the installed
+  PyTorch ROCm distribution. PyTorch is primarily BSD-3-Clause and includes
+  separately licensed bundled components documented by the distribution.
+
+AMD rocDecode (MIT plus standards notice)
+  native/rocdecode/lib/librocdecode.so.1.5.0 and native/rocdecode-source/ are
+  based on ROCm/rocDecode commit a721963b3c5dd2fa242b011c460d857106717eb3.
+  Copyright (c) 2023-2025 Advanced Micro Devices, Inc. rocDecode is MIT
+  licensed. Its upstream license also states that AMD grants no patent
+  sublicense for standards implemented by the software; users are responsible
+  for any codec patent rights that may apply. The two local MI355X patches are
+  under native/rocdecode/patches/. The complete upstream notice is in
+  LICENSES/rocDecode-MIT.txt.
+
+AMD RPP (MIT)
+  The native bridge dynamically links AMD RPP from the host ROCm 7.2.0
+  installation. RPP is distributed under the MIT license.
+
+Project native bridge (MIT)
+  native/bridge/libjepa_rocdecode_rpp.so is compiled from
+  native/bridge/source/rocdecode_rpp.cpp against rocDecode, AMD RPP and HIP.
+  The bridge source is covered by the repository's MIT license. Its relative
+  RPATH and publication-time path sanitization are recorded in
+  native/bridge/rpp_build_capabilities.json.
+
+AMD VA-API user space (installed separately)
+  native/vaapi-runtime.json identifies packages downloaded from AMD's signed
+  apt repository. The repository does not currently redistribute those
+  packages. Extracting them preserves their package-specific notices under
+  native/vaapi-amdgpu-7.2/root/usr/share/doc/. These include Expat/MIT terms
+  for libva, Mesa's component-specific open-source terms, and Apache-2.0 with
+  LLVM exception for LLVM.
+
+Data
+  assets/frozen_full_bvd_e2 describes BVD-V-55M, PE-Video, Kinetics-710 and
+  Something-Something v2 stores. The datasets themselves are not included and
+  remain subject to their respective licenses and access terms.

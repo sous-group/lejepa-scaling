@@ -1,0 +1,210 @@
+augmentation:
+  aspect_ratio:
+  - 0.75
+  - 1.3333333333333333
+  color_jitter:
+  - 0.4
+  - 0.4
+  - 0.2
+  color_jitter_prob: 0.8
+  global_scale:
+  - 0.8
+  - 1.0
+  global_size: 224
+  grayscale_prob: 0.2
+  hflip: true
+  local_crops: 6
+  local_scale:
+  - 0.02
+  - 0.4
+  local_size: 96
+  mean:
+  - 0.485
+  - 0.456
+  - 0.406
+  std:
+  - 0.229
+  - 0.224
+  - 0.225
+checkpoint:
+  every_n_updates: 5000
+  keep_rolling: 0
+  milestones: false
+  retention_policy: periodic_full_state_v1
+compilation:
+  backend: inductor
+  dynamic: false
+  enabled: true
+  fallback_random: true
+  fullgraph: false
+  mode: default
+data:
+  accumulation: 1
+  batch_per_rank: 128
+  bvd_passes: 2
+  frame_stride: 1
+  frames: 16
+  global_batch: 1024
+  manifest: assets/frozen_full_bvd_e2/manifest.json
+  raw_data_root: /path/to/your/data
+  raw_stores:
+    bvd: /path/to/your/data/bvd-v-55m/full/video_lance_fps8_flex64max96_ptsnearest_nopad_crf23_gop8_b0_indexed_resize384
+    k710: /path/to/your/data/k710/indexed_h264/full
+    pe: /path/to/your/data/pe_video/indexed_h264_v6/full/video_lance_fps8_flex64max96_ptsnearest_nopad_crf23_gop8_b0_indexed_resize384
+    ssv2: /path/to/your/data/ssv2/indexed_h264_v6/full/video_lance_fps8_flex64max96_ptsnearest_nopad_crf23_gop8_b0_indexed_resize384
+  slot_frames: 64
+  sources:
+  - bvd
+  - pe
+  - k710
+  - ssv2
+  stored_fps: 8
+  weights:
+  - 70
+  - 15
+  - 10
+  - 5
+  world_size: 8
+ema:
+  decay: 0.99
+  dtype: float32
+  start_step: 0
+  update_every: 1
+loader:
+  crop_geometry: lkuhn_squash_v1
+  decode_workers: 16
+  max_open_shards: 64
+  pipeline_slots: 2
+  prefetch_depth: 6
+  read_workers: 8
+  request_digest_batches: 10
+logging:
+  curves_file: curves.jsonl
+  log_every_n_updates: 5
+loss:
+  gradient_clip_norm: 1.0
+  prediction_reduction: locals_only_v1
+  sigreg:
+    implementation: levjepa2_per_rank_v1
+    knots: 17
+    normalize_by_n: false
+    num_proj: 1024
+  sigreg_weight: 0.06
+model:
+  attn_mode: block_causal
+  depth: 24
+  drop_path_rate: 0.0
+  expected_encoder_parameters: 303099904
+  img_size: 224
+  implementation: c1_vit_v1
+  mlp_ratio: 4.0
+  num_frames: 16
+  num_heads: 16
+  patch_size: 16
+  residual_dim: 1024
+  scale: ViT-L
+  token_drop_rate: 0.95
+  tubelet_size: 1
+  use_rope: true
+optimizer:
+  adamw_betas:
+  - 0.9
+  - 0.95
+  adamw_eps: 1.0e-08
+  adamw_fused: false
+  adjust_lr_fn: match_rms_adamw
+  lr: 0.0004
+  momentum: 0.95
+  muon_eps: 1.0e-07
+  muon_rms_scale: 0.2
+  nesterov: true
+  ns_steps: 5
+  type: MuonAdamW
+  weight_decay: 0.04
+precision:
+  autocast_dtype: bfloat16
+  float32_matmul_precision: high
+profile:
+  measure: 150
+  time: 01:00:00
+  warmup: 50
+projector:
+  hidden_dim: 2048
+  output_dim: 256
+recipe: old_c1_enc_full_bvd_e2_per_rank_sigreg_ema099_dp000
+runtime:
+  lance_cpu_threads: 1
+  lance_io_threads: 1
+  native_threads: 1
+  open_files: 65536
+  python: .venv/bin/python
+  rocm_path: /opt/rocm-7.2.0
+  tmpdir: /tmp
+  tokio_worker_threads: 1
+runtime_gc:
+  enabled: true
+  freeze: true
+  interval_steps: 200
+  warmup_steps: 50
+scheduler:
+  decay_type: linear
+  end_lr: 0.0
+  name: LinearWarmupStableDecay
+  start_lr: 0.0001
+  warmup_steps: 9330
+seed: 0
+seed_per_rank: true
+slurm:
+  cpus_per_task: 16
+  gpu_idle_guard_gib: 4
+  gpus_per_node: 8
+  mem: 2T
+  nodelist: null
+  nodes: 1
+  ntasks_per_node: 8
+  partition: amd-mi355x
+  signal: B:TERM@600
+  time: 1-00:00:00
+smoke:
+  log_every: 1
+  signal_at: 33
+  stop_after: 66
+  time: 01:00:00
+  validation_every: 33
+training_backend: stable_pretraining
+validation:
+  at_end: true
+  clips_per_source: 2048
+  every_n_updates: 5000
+  global_batch: 1024
+  seed: 0
+  use_ema_encoder: true
+  mode: mixed_heldout_v1
+  global_batches: 40
+  direction_seed: 77777
+wandb:
+  enabled: false
+  entity: null
+  group: output_1101
+  job_type: pretrain
+  project: le-vjepa-scaling
+  tags:
+  - video_mix_8s
+  - full-bvd
+  - mixture-70-15-10-5
+  - bvd-two-passes
+  - local-only-prediction-loss
+  - ema-0.99-every1
+  - muon-0.2
+  - sigreg-0.06
+  - per-rank-sigreg
+  - stable-pretraining
+  - six-local-crops
+  - torch-2.14
+  - rocdecode
+  - c1-encoder
+  - ViT-L
+  - drop-path-0.00
+  - output_1101
+  - mixed-heldout-v1
+  - periodic-full-state

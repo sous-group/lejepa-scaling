@@ -1,0 +1,35 @@
+{
+  "production_runtime": {
+    "models": ["ViT-S", "ViT-B", "ViT-L", "ViT-H", "ViT-G"],
+    "completed_updates": 299362,
+    "hardware": "8 AMD Instinct MI355X GPUs",
+    "status": "completed production pretraining runs"
+  },
+  "upstream": {
+    "facebookresearch/jepa": "51c59d518fc63c08464af6de585f78ac0c7ed4d5",
+    "lukas-kuhn/le-vjepa-2": "02f2ed09545edd0cacba182f535dacdba9f82788",
+    "galilai-group/stable-pretraining": "3001802f6c8afcfaae99a5a3760edd952508d1e0",
+    "ROCm/rocDecode": "a721963b3c5dd2fa242b011c460d857106717eb3"
+  },
+  "runtime_environment": {
+    "python": "3.12.13",
+    "pytorch": "2.14.0+rocm7.14",
+    "pytorch_rocm": "7.14",
+    "native_rocm": "7.2.0",
+    "native_components": ["HIP", "RPP", "rocDecode", "AMD VA-API"],
+    "packages": {
+      "einops": "0.8.2",
+      "lightning": "2.6.6",
+      "numpy": "2.5.3",
+      "pylance": "12.0.0",
+      "stable-pretraining": "0.1.7.dev58+g3001802f6",
+      "wandb": "0.30.0"
+    }
+  },
+  "publication_changes": [
+    "replace site-specific data roots with /path/to/your/data",
+    "replace source checkout paths with /path/to/your/le-vjepa-scaling and node names with node_name",
+    "remove site-specific W&B and interpreter settings",
+    "omit the redundant manifest identity sidecar and historical predecessor manifest"
+  ]
+}

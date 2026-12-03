@@ -1,0 +1,29 @@
+{
+  "catalog_sha256": "7f10866b084054f6345e24a27d170352e3a96b1a38d632f0af5deca1774a1bdc",
+  "counts": {
+    "catalog_sha256": "7f10866b084054f6345e24a27d170352e3a96b1a38d632f0af5deca1774a1bdc",
+    "heldout_parent_source_videos": 53652,
+    "k710_overlap_source_videos": 27342,
+    "old_training_prefix_verified": 26215683,
+    "records": 99765661,
+    "retained_tsv_sha256": "c0b349abb00b841bd6febd0394cedca84f2fb10d534791dd701bc2dce17c9ef5",
+    "shards": 7125,
+    "short_source_videos": 10094581,
+    "source_videos": 55233640,
+    "train_source_videos": 45058065,
+    "validation_windows_verified": 2048
+  },
+  "format": "BVD full-catalog membership with preserved parent holdouts v1",
+  "heldout_parent_videos": 2048,
+  "holdout_policy": "preserve previous parent IDs and windows; exclude every scene of those parents",
+  "k710_metadata_sha256": {
+    "k400_val.csv": "358eaf47e7f80ebf9b17d49eb0635ad5e0fdab98a9cbd75ffdd2ee5d5e5b6944",
+    "k600_val.txt": "a7655b88dbf768659b491ef6ae9ebf42883b3c831f1bd27747196ed667c74535",
+    "k700_2020_val.csv": "a6749d9f3bc785620de5ee96025f201b98b2436eae4b782eb3e1db61f50ab7ac",
+    "manifest_summary.json": "80358fca731c1cebef9fc9265fac5136d499afbc0db1a99089560cc45278386d",
+    "selection/k400.tsv": "9540f9cfcf1c682ffcafeb6dfc2f77aa508779d467358fb1c07f51f3073c3b10",
+    "selection/k600.tsv": "29303225ad1a3830097e5dbb10394f95b3b91f254cb0d8e5716ff1de29d1ec0c",
+    "selection/k700.tsv": "c4f542aa67df18a005c90998b7e25e488cad5b17e1ae0f72bd0ef0ca526916f9"
+  },
+  "previous_split_sha256": "c55c2cd9a7b9262b949f8d4690646f89e38c01250fffd7c50f51c9c5245e7a20"
+}
