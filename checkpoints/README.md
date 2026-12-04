@@ -1,5 +1,8 @@
 # Pretraining checkpoints
 
+Released ViT-S/B/L/H/G pretraining and robotics checkpoints are available on
+[Hugging Face](https://huggingface.co/sous-group/lejepa-scaling).
+
 The `output_1101` campaign produced five full-state checkpoint series. The later `output_1101_tiny` run added ViT-T. Each series contains 59 periodic saves, every 5,000 updates from 5,000 through 295,000, and a cooled endpoint at 299,362. The 360 rows in the inventory identify the update, training phase, archive-relative filename, byte size and SHA-256 of each distinct save. The weight files are held separately from the source repository. [Full checkpoint index](index.tsv)
 
 | Model | Archive directory under `le-vjepa-scaling/outputs/` | Endpoint saved (UTC) | SHA-256 prefix |
